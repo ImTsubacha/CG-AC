@@ -3,19 +3,25 @@ using WiimoteApi;
 
 public class OrbitalCamera : MonoBehaviour
 {
-    [Header("ƒ^[ƒQƒbƒgİ’è")]
-    [SerializeField] private Transform target; // ƒXƒe[ƒW‚Ì’†S“_
-    [SerializeField] private float distance = 7.0f;  // ’†S‚©‚ç‚Ì‹——£i3x3—p‚É’²®j
-    [SerializeField] private float height = 5.0f;    // ƒJƒƒ‰‚Ì‚‚³i3x3—p‚É’²®j
+    [Header("ã‚¿ãƒ¼ã‚²ãƒƒãƒˆè¨­å®š")]
+    [SerializeField] private Transform target; // ã‚¹ãƒ†ãƒ¼ã‚¸ã®ä¸­å¿ƒç‚¹
+    [SerializeField] private float distance = 7.0f;  // ä¸­å¿ƒã‹ã‚‰ã®è·é›¢ï¼ˆ3x3ç”¨ã«èª¿æ•´ï¼‰
+    [SerializeField] private float height = 5.0f;    // ã‚«ãƒ¡ãƒ©ã®é«˜ã•ï¼ˆ3x3ç”¨ã«èª¿æ•´ï¼‰
 
-    [Header("‘€ìİ’è")]
-    [SerializeField] private float rotateSpeed = 100.0f; // ‰ñ“]‘¬“x
+    [Header("æ“ä½œè¨­å®š")]
+    [SerializeField] private float rotateSpeed = 100.0f; // å›è»¢é€Ÿåº¦
+    [SerializeField] private float zoomSmoothSpeed = 6.0f; // ã‚¹ãƒ†ãƒ¼ã‚¸åˆ‡æ›¿æ™‚ã®è·é›¢ãƒ»é«˜ã•è£œé–“é€Ÿåº¦
 
     private float currentAngle = 0.0f;
+    private float targetDistance;
+    private float targetHeight;
     private Wiimote wiimote;
 
     void Start()
     {
+        targetDistance = distance;
+        targetHeight = height;
+
         WiimoteManager.FindWiimotes();
         if (WiimoteManager.HasWiimote())
         {
@@ -23,11 +29,26 @@ public class OrbitalCamera : MonoBehaviour
         }
     }
 
+    public void SetStageView(Transform newTarget, float newDistance, float newHeight, bool resetAngle = false)
+    {
+        target = newTarget;
+        targetDistance = newDistance;
+        targetHeight = newHeight;
+        if (resetAngle)
+        {
+            currentAngle = 0.0f;
+        }
+    }
+
     void LateUpdate()
     {
         if (target == null) return;
 
-        // 1. “ü—Í‚Ìæ“¾iƒL[ƒ{[ƒh‚Ì¶‰EƒL[ / WiiƒŠƒ‚ƒRƒ“\šƒL[j
+        // ã‚¹ãƒ†ãƒ¼ã‚¸åˆ‡æ›¿æ™‚ã®è·é›¢ãƒ»é«˜ã•ã‚’æ»‘ã‚‰ã‹ã«è¿½å¾“
+        distance = Mathf.Lerp(distance, targetDistance, Time.deltaTime * zoomSmoothSpeed);
+        height = Mathf.Lerp(height, targetHeight, Time.deltaTime * zoomSmoothSpeed);
+
+        // 1. å…¥åŠ›ã®å–å¾—ï¼ˆã‚­ãƒ¼ãƒœãƒ¼ãƒ‰ã®å·¦å³ã‚­ãƒ¼ / Wiiãƒªãƒ¢ã‚³ãƒ³åå­—ã‚­ãƒ¼ï¼‰
         float inputHorizontal = Input.GetAxis("Horizontal");
 
         if (wiimote == null && WiimoteManager.HasWiimote())
@@ -44,10 +65,10 @@ public class OrbitalCamera : MonoBehaviour
             if (wiimote.Button.d_right) inputHorizontal = 1f;
         }
 
-        // 2. Šp“x‚ÌXV
+        // 2. è§’åº¦ã®æ›´æ–°
         currentAngle += inputHorizontal * rotateSpeed * Time.deltaTime;
 
-        // 3. ƒ^[ƒQƒbƒg’†S‚Ì‰ñ“]ŒvZ
+        // 3. ã‚¿ãƒ¼ã‚²ãƒƒãƒˆä¸­å¿ƒã®å›è»¢è¨ˆç®—
         Quaternion rotation = Quaternion.Euler(0, currentAngle, 0);
         Vector3 negDistance = new Vector3(0, height, -distance);
         Vector3 position = rotation * negDistance + target.position;

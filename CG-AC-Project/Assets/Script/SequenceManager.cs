@@ -10,85 +10,86 @@ public class SequenceManager : MonoBehaviour
     [SerializeField] private GameObject blockPrefab;
 
     [Header("Player Reference")]
-    [SerializeField] private PlayerController player; // 3D‹óŠÔ‚ÌƒvƒŒƒCƒ„[
+    [SerializeField] private PlayerController player; // 3Dç©ºé–“ã®ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼
 
     private List<string> instructionSequence = new List<string>();
-    private bool isExecuting = false; // Às’†ƒtƒ‰ƒO
+    private bool isExecuting = false; // å®Ÿè¡Œä¸­ãƒ•ãƒ©ã‚°
+    private Coroutine executionCoroutine;
 
     public void AddMoveBlock()
     {
         if (isExecuting) return;
-        CreateBlock("1•ài‚Ş");
+        CreateBlock("1æ­©é€²ã‚€");
     }
 
     public void AddTurnRightBlock()
     {
         if (isExecuting) return;
-        CreateBlock("‰E‚ğŒü‚­");
+        CreateBlock("å³ã‚’å‘ã");
     }
 
     public void AddTurnLeftBlock()
     {
         if (isExecuting) return;
-        CreateBlock("¶‚ğŒü‚­");
+        CreateBlock("å·¦ã‚’å‘ã");
     }
 
-    // ƒuƒƒbƒN¶¬‚Ì‹¤’Êˆ—
-    // ƒuƒƒbƒN¶¬‚Ì‹¤’Êˆ—
+    // ãƒ–ãƒ­ãƒƒã‚¯ç”Ÿæˆã®å…±é€šå‡¦ç†
+    // ãƒ–ãƒ­ãƒƒã‚¯ç”Ÿæˆã®å…±é€šå‡¦ç†
     private void CreateBlock(string text)
     {
         if (blockPrefab == null || sequenceArea == null) return;
 
-        // SequenceArea‚Ìq—v‘f‚Æ‚µ‚ÄV‚µ‚¢ƒuƒƒbƒN‚ğ¶¬
+        // SequenceAreaã®å­è¦ç´ ã¨ã—ã¦æ–°ã—ã„ãƒ–ãƒ­ãƒƒã‚¯ã‚’ç”Ÿæˆ
         GameObject newBlock = Instantiate(blockPrefab, sequenceArea);
 
-        // ¶¬‚µ‚½ƒuƒƒbƒN‚ÌƒeƒLƒXƒg‚ğ‘‚«Š·‚¦
+        // ç”Ÿæˆã—ãŸãƒ–ãƒ­ãƒƒã‚¯ã®ãƒ†ã‚­ã‚¹ãƒˆã‚’æ›¸ãæ›ãˆ
         TMP_Text tmpText = newBlock.GetComponentInChildren<TMP_Text>();
         if (tmpText != null)
         {
             tmpText.text = text;
         }
 
-        // ƒŠƒXƒg‚É–½—ß‚ğ’Ç‰Á
+        // ãƒªã‚¹ãƒˆã«å‘½ä»¤ã‚’è¿½åŠ 
         instructionSequence.Add(text);
 
-        // ƒ{ƒ^ƒ“ƒRƒ“ƒ|[ƒlƒ“ƒg‚ğæ“¾
+        // ãƒœã‚¿ãƒ³ã‚³ãƒ³ãƒãƒ¼ãƒãƒ³ãƒˆã‚’å–å¾—
         UnityEngine.UI.Button btn = newBlock.GetComponent<UnityEngine.UI.Button>();
         if (btn != null)
         {
-            // šyd—vzƒvƒŒƒnƒu‚Éc‚Á‚Ä‚¢‚éŒÃ‚¢uOn Click (AddMoveBlock)v‚ğÁ‹I
+            // â˜…ã€é‡è¦ã€‘ãƒ—ãƒ¬ãƒãƒ–ã«æ®‹ã£ã¦ã„ã‚‹å¤ã„ã€ŒOn Click (AddMoveBlock)ã€ã‚’æ¶ˆå»ï¼
             btn.onClick.RemoveAllListeners();
 
-            // ŒÂ•ÊíœƒCƒxƒ“ƒg‚¾‚¯‚ğ“o˜^
+            // å€‹åˆ¥å‰Šé™¤ã‚¤ãƒ™ãƒ³ãƒˆã ã‘ã‚’ç™»éŒ²
             btn.onClick.AddListener(() => RemoveBlock(newBlock));
         }
     }
 
-    // y’Ç‰Ázƒ^ƒbƒv‚³‚ê‚½“Á’è‚ÌƒuƒƒbƒN‚ğŒÂ•Êíœ‚·‚éˆ—
+    // ã€è¿½åŠ ã€‘ã‚¿ãƒƒãƒ—ã•ã‚ŒãŸç‰¹å®šã®ãƒ–ãƒ­ãƒƒã‚¯ã‚’å€‹åˆ¥å‰Šé™¤ã™ã‚‹å‡¦ç†
     private void RemoveBlock(GameObject block)
     {
-        // Às’†‚Ííœ‚³‚¹‚È‚¢
+        // å®Ÿè¡Œä¸­ã¯å‰Šé™¤ã•ã›ãªã„
         if (isExecuting) return;
 
-        // ÂƒGƒŠƒA“à‚Å‚Ì‡”Ôi‰½”Ô–Ú‚Ìq—v‘f‚©j‚ğæ“¾‚µ‚ÄƒŠƒXƒg‚©‚çíœ
+        // é’ã‚¨ãƒªã‚¢å†…ã§ã®é †ç•ªï¼ˆä½•ç•ªç›®ã®å­è¦ç´ ã‹ï¼‰ã‚’å–å¾—ã—ã¦ãƒªã‚¹ãƒˆã‹ã‚‰å‰Šé™¤
         int index = block.transform.GetSiblingIndex();
         if (index >= 0 && index < instructionSequence.Count)
         {
             instructionSequence.RemoveAt(index);
         }
 
-        // ƒQ[ƒ€ƒIƒuƒWƒFƒNƒgiŒ©‚½–Új‚ğíœ
+        // ã‚²ãƒ¼ãƒ ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆï¼ˆè¦‹ãŸç›®ï¼‰ã‚’å‰Šé™¤
         Destroy(block);
     }
 
-    // y’Ç‰ÁzÀsƒ{ƒ^ƒ“‚ª‰Ÿ‚³‚ê‚½‚Ìˆ—
+    // ã€è¿½åŠ ã€‘å®Ÿè¡Œãƒœã‚¿ãƒ³ãŒæŠ¼ã•ã‚ŒãŸæ™‚ã®å‡¦ç†
     public void OnClickExecute()
     {
         if (isExecuting || instructionSequence.Count == 0) return;
-        StartCoroutine(ExecuteRoutine());
+        executionCoroutine = StartCoroutine(ExecuteRoutine());
     }
 
-    // –½—ß‚ğ1‚Â‚¸‚Â‡”Ô‚ÉÀs‚·‚éƒRƒ‹[ƒ`ƒ“
+    // å‘½ä»¤ã‚’1ã¤ãšã¤é †ç•ªã«å®Ÿè¡Œã™ã‚‹ã‚³ãƒ«ãƒ¼ãƒãƒ³
     private IEnumerator ExecuteRoutine()
     {
         isExecuting = true;
@@ -97,16 +98,37 @@ public class SequenceManager : MonoBehaviour
         {
             if (player != null)
             {
-                // ƒvƒŒƒCƒ„[‚É–½—ß‚ğ‘—‚Á‚Ä“®ìŠ®—¹‚ğ‘Ò‚Â
-                yield return player.ExecuteCommand(command);
+                if (player.IsGoalReached) break;
+                // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã«å‘½ä»¤ã‚’é€ã£ã¦å‹•ä½œå®Œäº†ã‚’å¾…ã¤
+                yield return player.StartCoroutine(player.ExecuteCommand(command));
+                if (player.IsGoalReached) break;
             }
-            yield return new WaitForSeconds(0.2f); // ƒRƒ}ƒ“ƒhŠÔ‚Ì­‚µ‚ÌŠÔŠu
+            yield return new WaitForSeconds(0.2f); // ã‚³ãƒãƒ³ãƒ‰é–“ã®å°‘ã—ã®é–“éš”
         }
 
         isExecuting = false;
+        executionCoroutine = null;
     }
 
-    // y’Ç‰ÁzƒŠƒZƒbƒgiƒNƒŠƒAj‹@”\
+    // å®Ÿè¡Œä¸­ã®ã‚³ãƒ«ãƒ¼ãƒãƒ³ã‚’å®‰å…¨ã«åœæ­¢
+    public void StopExecution()
+    {
+        if (executionCoroutine != null)
+        {
+            StopCoroutine(executionCoroutine);
+            executionCoroutine = null;
+        }
+        isExecuting = false;
+    }
+
+    // å®Ÿè¡Œã‚’æ­¢ã‚ã¦ã‚·ãƒ¼ã‚±ãƒ³ã‚¹ã‚‚ãƒªã‚»ãƒƒãƒˆï¼ˆã‚¹ãƒ†ãƒ¼ã‚¸åˆ‡æ›¿ç”¨ï¼‰
+    public void StopAndClearSequence()
+    {
+        StopExecution();
+        ClearSequence();
+    }
+
+    // ã€è¿½åŠ ã€‘ãƒªã‚»ãƒƒãƒˆï¼ˆã‚¯ãƒªã‚¢ï¼‰æ©Ÿèƒ½
     public void ClearSequence()
     {
         if (isExecuting) return;

@@ -1,62 +1,85 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
 public class PlayerController : MonoBehaviour
 {
     [Header("Movement Settings")]
-    [SerializeField] private float moveDistance = 1.0f;  // 1ƒ}ƒX‚Ì‹——£iƒuƒƒbƒN0.9 + Œ„ŠÔ0.1j
-    [SerializeField] private float moveDuration = 0.4f;  // ˆÚ“®‚É‚©‚©‚éŠÔi•bj
-    [SerializeField] private float rotateDuration = 0.3f; // ‰ñ“]‚É‚©‚©‚éŠÔi•bj
+    [SerializeField] private float moveDistance = 1.0f;  // 1ãƒã‚¹ã®è·é›¢ï¼ˆãƒ–ãƒ­ãƒƒã‚¯0.9 + éš™é–“0.1ï¼‰
+    [SerializeField] private float moveDuration = 0.4f;  // ç§»å‹•ã«ã‹ã‹ã‚‹æ™‚é–“ï¼ˆç§’ï¼‰
+    [SerializeField] private float rotateDuration = 0.3f; // å›è»¢ã«ã‹ã‹ã‚‹æ™‚é–“ï¼ˆç§’ï¼‰
+    [SerializeField] private float bumpDistance = 0.15f; // å£ãƒ»ç«¯è¡çªæ™‚ã®æŠ¼ã—æˆ»ã—æ¼”å‡ºè·é›¢
+    [SerializeField] private float bumpDuration = 0.18f; // è¡çªæ¼”å‡ºæ™‚é–“ï¼ˆç§’ï¼‰
 
-    // SequenceManager ‚©‚çŒÄ‚Î‚ê‚éƒRƒ}ƒ“ƒhÀsˆ—
+    public bool IsGoalReached { get; private set; }
+
+    public event Action OnGoalReached;
+    public event Action OnHazardHit;
+
+    // ã‚¹ã‚¿ãƒ¼ãƒˆä½ç½®ã¸ãƒªã‚»ãƒƒãƒˆ
+    public void ResetToStart(Vector3 startPosition, Quaternion startRotation)
+    {
+        StopAllCoroutines();
+        transform.SetPositionAndRotation(startPosition, startRotation);
+        IsGoalReached = false;
+    }
+
+    // SequenceManager ã‹ã‚‰å‘¼ã°ã‚Œã‚‹ã‚³ãƒãƒ³ãƒ‰å®Ÿè¡Œå‡¦ç†
     public IEnumerator ExecuteCommand(string command)
     {
+        if (IsGoalReached) yield break;
+
         switch (command)
         {
-            case "1•ài‚Ş":
-                yield return MoveForward();
+            case "1æ­©é€²ã‚€":
+                yield return StartCoroutine(MoveForward());
                 break;
 
-            case "‰E‚ğŒü‚­":
-                yield return Rotate(90f);
+            case "å³ã‚’å‘ã":
+                yield return StartCoroutine(Rotate(90f));
                 break;
 
-            case "¶‚ğŒü‚­":
-                yield return Rotate(-90f);
+            case "å·¦ã‚’å‘ã":
+                yield return StartCoroutine(Rotate(-90f));
                 break;
         }
     }
 
-    // 1ƒ}ƒX‚È‚ß‚ç‚©‚É‘Oi‚·‚é
-    // 1ƒ}ƒX‚È‚ß‚ç‚©‚É‘Oi‚·‚é
-    // 1ƒ}ƒX‚È‚ß‚ç‚©‚É‘Oi‚·‚é
-    // 1ƒ}ƒX‚È‚ß‚ç‚©‚É‘Oi‚·‚é
+    // 1ãƒã‚¹ãªã‚ã‚‰ã‹ã«å‰é€²ã™ã‚‹ï¼ˆå£ãƒ»éšœå®³ç‰©ãƒ»åºŠå¤–åˆ¤å®šä»˜ãï¼‰
     private IEnumerator MoveForward()
     {
-        // ƒvƒŒƒCƒ„[‚ÌˆÊ’u‚»‚Ì‚Ü‚ÜiY=0.7jA‚Ü‚½‚Í‚í‚¸‚©‚Éã‚°‚é’ö“x‚É‚·‚é
+        int layerMask = GetNonPlayerLayerMask();
         Vector3 rayOrigin = transform.position + Vector3.up * 0.1f;
-        float rayDistance = moveDistance;
 
-        // ƒV[ƒ“‰æ–Ê‚É”»’èüiÔFj‚ğ•\¦
-        Debug.DrawRay(rayOrigin, transform.forward * rayDistance, Color.red, 1.0f);
+        // ã‚·ãƒ¼ãƒ³ç”»é¢ã«å‰æ–¹åˆ¤å®šç·šï¼ˆèµ¤è‰²ï¼‰ã‚’è¡¨ç¤º
+        Debug.DrawRay(rayOrigin, transform.forward * moveDistance, Color.red, 1.0f);
 
-        // LayerMask‚ğì¬‚µA"Player"ƒŒƒCƒ„[‚ğœŠO‚·‚é
-        int playerLayerIndex = LayerMask.NameToLayer("Player");
-        if (playerLayerIndex != -1)
+        // 1. å‰æ–¹ã®å£ãƒ»éšœå®³ç‰©ãƒã‚§ãƒƒã‚¯
+        if (Physics.Raycast(rayOrigin, transform.forward, out RaycastHit hit, moveDistance, layerMask, QueryTriggerInteraction.Ignore))
         {
-            int playerLayerMask = 1 << playerLayerIndex;
-            if (Physics.Raycast(rayOrigin, transform.forward, out RaycastHit hit, rayDistance, ~playerLayerMask))
+            ObstacleBase obstacle = hit.collider.GetComponentInParent<ObstacleBase>();
+            if ((obstacle != null && obstacle.BlocksMovement) || hit.collider.CompareTag("Wall"))
             {
-                if (hit.collider.CompareTag("Wall"))
-                {
-                    Debug.Log("•Ç‚É‘j‚Ü‚ê‚Ü‚µ‚½I");
-                    yield break; // •Ç‚ª‚ ‚é‚Ì‚Å‘Oi‚ğƒLƒƒƒ“ƒZƒ‹
-                }
+                Debug.Log($"éšœå®³ç‰©ã«é˜»ã¾ã‚Œã¾ã—ãŸ: {hit.collider.name}");
+                yield return StartCoroutine(BumpAnimation());
+                yield break;
             }
         }
 
+        // 2. ç§»å‹•å…ˆã®è¶³å…ƒã«åºŠãŒã‚ã‚‹ã‹ãƒã‚§ãƒƒã‚¯ï¼ˆã‚¹ãƒ†ãƒ¼ã‚¸å¤–ãƒ»ç©´ã¸ã®è½ä¸‹é˜²æ­¢ï¼‰
+        Vector3 targetPos = transform.position + transform.forward * moveDistance;
+        Vector3 floorCheckOrigin = new Vector3(targetPos.x, transform.position.y + 0.5f, targetPos.z);
+        Debug.DrawRay(floorCheckOrigin, Vector3.down * 1.5f, Color.cyan, 1.0f);
+
+        if (!Physics.Raycast(floorCheckOrigin, Vector3.down, out RaycastHit floorHit, 1.5f, layerMask, QueryTriggerInteraction.Collide))
+        {
+            Debug.Log("ã“ã®å…ˆã«åºŠãŒã‚ã‚Šã¾ã›ã‚“ï¼ˆã‚¹ãƒ†ãƒ¼ã‚¸ç«¯ã¾ãŸã¯ç©´ï¼‰ï¼");
+            yield return StartCoroutine(BumpAnimation());
+            yield break;
+        }
+
+        // 3. ãªã‚ã‚‰ã‹ã«1ãƒã‚¹ç§»å‹•
         Vector3 startPos = transform.position;
-        Vector3 targetPos = startPos + transform.forward * moveDistance;
         float elapsedTime = 0f;
 
         while (elapsedTime < moveDuration)
@@ -67,9 +90,84 @@ public class PlayerController : MonoBehaviour
         }
 
         transform.position = targetPos;
+
+        // 4. åˆ°ç€ãƒã‚¹ã®åˆ¤å®šï¼ˆã‚´ãƒ¼ãƒ« / å±é™ºãƒã‚¹ï¼‰
+        yield return StartCoroutine(CheckCurrentTile(layerMask));
     }
 
-    // ‚È‚ß‚ç‚©‚É90“x‰ñ“]‚·‚éi³‚Ì’l‚Å‰E‰ñ“]A•‰‚Ì’l‚Å¶‰ñ“]j
+    // åˆ°ç€ã—ãŸãƒã‚¹ã®ã‚®ãƒŸãƒƒã‚¯ï¼ˆã‚´ãƒ¼ãƒ« / ãƒã‚¶ãƒ¼ãƒ‰ï¼‰åˆ¤å®š
+    private IEnumerator CheckCurrentTile(int layerMask)
+    {
+        Vector3 checkOrigin = transform.position + Vector3.up * 0.5f;
+        RaycastHit[] hits = Physics.RaycastAll(checkOrigin, Vector3.down, 1.5f, layerMask, QueryTriggerInteraction.Collide);
+
+        foreach (RaycastHit h in hits)
+        {
+            if (h.collider.CompareTag("Goal"))
+            {
+                IsGoalReached = true;
+                Debug.Log("ã‚´ãƒ¼ãƒ«ã«åˆ°é”ã—ã¾ã—ãŸï¼");
+                yield return StartCoroutine(GoalCelebrationHop());
+                OnGoalReached?.Invoke();
+                yield break;
+            }
+
+            ObstacleBase obstacle = h.collider.GetComponentInParent<ObstacleBase>();
+            if (obstacle != null && obstacle.ResetsPlayerOnEnter)
+            {
+                Debug.Log($"å±é™ºãƒã‚¹ã«æ¥è§¦ã—ã¾ã—ãŸ: {h.collider.name}");
+                OnHazardHit?.Invoke();
+                yield break;
+            }
+        }
+    }
+
+    // ã¶ã¤ã‹ã£ãŸæ™‚ã®è»½ã„æŠ¼ã—æˆ»ã—æ¼”å‡º
+    private IEnumerator BumpAnimation()
+    {
+        Vector3 startPos = transform.position;
+        Vector3 bumpPos = startPos + transform.forward * bumpDistance;
+        float halfDuration = bumpDuration * 0.5f;
+
+        float elapsed = 0f;
+        while (elapsed < halfDuration)
+        {
+            transform.position = Vector3.Lerp(startPos, bumpPos, elapsed / halfDuration);
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        elapsed = 0f;
+        while (elapsed < halfDuration)
+        {
+            transform.position = Vector3.Lerp(bumpPos, startPos, elapsed / halfDuration);
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        transform.position = startPos;
+    }
+
+    // ã‚´ãƒ¼ãƒ«åˆ°é”æ™‚ã®å°ã•ãªã‚¸ãƒ£ãƒ³ãƒ—æ¼”å‡º
+    private IEnumerator GoalCelebrationHop()
+    {
+        Vector3 basePos = transform.position;
+        float duration = 0.3f;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            float t = elapsed / duration;
+            float yOffset = Mathf.Sin(t * Mathf.PI) * 0.35f;
+            transform.position = basePos + Vector3.up * yOffset;
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        transform.position = basePos;
+    }
+
+    // ãªã‚ã‚‰ã‹ã«90åº¦å›è»¢ã™ã‚‹ï¼ˆæ­£ã®å€¤ã§å³å›è»¢ã€è² ã®å€¤ã§å·¦å›è»¢ï¼‰
     private IEnumerator Rotate(float angle)
     {
         Quaternion startRotation = transform.rotation;
@@ -84,5 +182,11 @@ public class PlayerController : MonoBehaviour
         }
 
         transform.rotation = targetRotation;
+    }
+
+    private int GetNonPlayerLayerMask()
+    {
+        int playerLayerIndex = LayerMask.NameToLayer("Player");
+        return playerLayerIndex != -1 ? ~(1 << playerLayerIndex) : Physics.DefaultRaycastLayers;
     }
 }
